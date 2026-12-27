@@ -1,66 +1,70 @@
-# Buku Panduan Ngoding Manual: Website CRUD Sistem Multimedia (JS + XAMPP)
+# Buku Panduan Ngoding Manual (Super Detail): Website CRUD Multimedia (`frontend` & `backend`)
 
-Panduan ini dirancang khusus agar kamu bisa **mengetik dan membangun sendiri dari nol secara bertahap** website CRUD galeri multimedia (**Animasi, Video, Audio, dan Foto**) menggunakan **100% JavaScript** dan **XAMPP**, sekaligus memahami setiap bagian kodenya untuk menghadapi **sesi wawancara Kakak Aslab**.
+> **TIPS PENTING SEBELUM MEMBACA:**
+> Jika kamu membuka file ini di editor kode dan melihat banyak tanda pagar (`#`) atau bintang (`**`), tekan tombol **`Ctrl` + `Shift` + `V`** di keyboard secara bersamaan. Tampilan akan berubah menjadi halaman buku rapi yang jauh lebih enak dibaca!
 
 ---
 
-## Gambaran Besar: Bagaimana JS dan XAMPP Bekerja Sama?
+## Pahami Dulu Secara Sederhana (Tanpa Istilah Rumit!)
 
-> [!NOTE]
-> Di laptop kamu sudah terinstal **XAMPP** (MariaDB/MySQL) dan **Node.js v22**. Kita akan menggunakan **XAMPP** sebagai server Database MySQL + `phpMyAdmin` (agar tabel mudah dilihat & didemokan ke Aslab), sedangkan seluruh kode aplikasi—baik Backend (`server.js`) maupun Frontend (`app.js`)—menggunakan **JavaScript**.
+Bayangkan website CRUD yang akan kamu buat ini seperti **sebuah Restoran**:
 
-```mermaid
-flowchart LR
-    subgraph Browser["Frontend (Browser)"]
-        UI["index.html + style.css"]
-        JS["app.js (Fetch API)"]
-    end
+1. **Folder `frontend/` (Ruang Makan & Buku Menu)**:
+   - Ini bagian yang dilihat dan diklik oleh pengguna di browser (tombol upload, daftar kartu foto/video/audio/animasi, tombol edit, tombol hapus).
+   - Dibuat dengan 3 file: `index.html` (kerangka), `style.css` (warna & desain), dan `app.js` (penggerak tombol).
+2. **Folder `backend/` (Dapur & Pelayan)**:
+   - Browser tidak boleh langsung mengacak-acak harddisk laptop atau database MySQL. Jadi `frontend` meminta tolong ke `backend`.
+   - `backend` yang bertugas menerima file upload, menyimpannya ke folder `backend/uploads/`, dan mencatat datanya ke database MySQL.
+3. **XAMPP MySQL (Buku Catatan Gudang)**:
+   - Tempat mencatat judul karya, kategori, nama pembuat, deskripsi, dan alamat file-nya di tabel `media` pada database `db_sismul`.
 
-    subgraph NodeServer["Backend JS (Node.js)"]
-        API["server.js (Express + Multer)"]
-    end
+### Peta Struktur Folder Proyek Kita Nanti
 
-    subgraph LocalStorage["Penyimpanan Lokal Project"]
-        UP["Folder uploads/ (animasi, video, audio, foto)"]
-    end
+Kita memisahkan semuanya dengan sangat rapi agar tidak bercampur aduk:
 
-    subgraph XAMPP["XAMPP (Nyalakan Apache & MySQL)"]
-        DB[("MySQL: db_sismul (Tabel media)")]
-        PMA["phpMyAdmin (localhost/phpmyadmin)"]
-    end
-
-    UI <--> JS
-    JS <-->|"HTTP Fetch (GET, POST, PUT, DELETE)"| API
-    API <-->|"Simpan / Hapus File Fisik"| UP
-    API <-->|"Query SQL (mysql2)"| DB
-    PMA <--> DB
+```text
+UjianSismul/                     <-- Folder Utama Proyek kamu
+│
+├── backend/                     <-- KHUSUS SERVER & DATABASE
+│   ├── config/
+│   │   └── db.js                <-- File 1: Kabel penghubung ke MySQL XAMPP (15 baris)
+│   ├── middleware/
+│   │   └── upload.js            <-- File 2: Penjaga format & penyimpan file upload
+│   ├── routes/
+│   │   └── mediaRoutes.js       <-- File 3: 4 Mesin CRUD (Ambil, Tambah, Edit, Hapus)
+│   ├── uploads/                 <-- Tempat file animasi/video/audio/foto tersimpan otomatis
+│   ├── package.json             <-- Otomatis muncul saat kita jalankan npm init nanti
+│   └── server.js                <-- File 4: Saklar utama penjalan server
+│
+├── frontend/                    <-- KHUSUS TAMPILAN WEBSITE DI BROWSER
+│   ├── css/
+│   │   └── style.css            <-- File 6: Desain warna & tata letak website
+│   ├── js/
+│   │   └── app.js               <-- File 7: Penggerak tombol, filter, & pemutar media
+│   └── index.html               <-- File 5: Kerangka halaman website
+│
+├── database/                    <-- Tempat menaruh file export db_sismul.sql nanti
+├── docs/                        <-- Tempat buku panduan ini berada
+└── .gitignore                   <-- Agar folder node_modules tidak ikut ter-upload ke GitHub
 ```
 
-### Peta Tahapan Pengerjaan
-1. **Tahap 1 (Langkah Pertama!)**: Menyalakan XAMPP & membuat database `db_sismul` di `phpMyAdmin`.
-2. **Tahap 2**: Menyiapkan proyek JavaScript (`npm init`) & struktur folder di `UjianSismul`.
-3. **Tahap 3**: Menulis kode Backend `server.js` (Koneksi MySQL XAMPP + Upload File + API CRUD).
-4. **Tahap 4**: Menulis kerangka halaman `public/index.html` (Galeri, Form Upload/Edit, Modal Player).
-5. **Tahap 5**: Menulis desain tampilan `public/style.css` (Tema Studio Multimedia Responsif).
-6. **Tahap 6**: Menulis logika Frontend `public/app.js` (CRUD tanpa reload + Live Preview Media).
-7. **Tahap 7**: Meng-upload karya kelompok (Animasi, Video, Audio, Foto) & Export `.sql` untuk pengumpulan.
-8. **Tahap 8**: Pelajari Contekan Tanya-Jawab Wawancara Aslab di bagian akhir buku ini.
-
 ---
 
-## Tahap 1 (Lakukan Pertama Kali!): Setup Database di XAMPP
+## BAB 1 — Menyiapkan Database di XAMPP
 
-Hal **pertama** yang harus kamu lakukan sebelum menulis kode apa pun adalah menyiapkan tempat penyimpanan datanya di XAMPP.
+> **STATUS LAPTOP KAMU SAAT INI:**
+> Saya sudah mengecek XAMPP kamu—database **`db_sismul`** beserta tabel **`media`** di laptopmu **SUDAH BERHASIL DIBUAT DAN 100% BENAR!**
+> Kamu **tidak perlu mengulang Bab 1 ini** (cukup pastikan Apache & MySQL di XAMPP tetap menyala hijau, lalu langsung lompat ke **BAB 2**). Langkah di bawah tetap ditulis lengkap jika nanti teman kelompokmu ingin mencoba di laptop lain.
 
-### Langkah 1.1 — Nyalakan XAMPP
-1. Buka aplikasi **XAMPP Control Panel**.
-2. Klik tombol **Start** pada baris **Apache** dan **MySQL** sampai keduanya berlatar **hijau**.
-   - *Kenapa Apache juga dinyalakan?* Karena halaman `phpMyAdmin` berjalan di atas Apache.
+### Langkah 1.1 — Menyalakan XAMPP
+1. Tekan tombol **Windows** di keyboard laptop, ketik **`XAMPP`**, lalu buka **XAMPP Control Panel**.
+2. Cari baris **Apache** dan baris **MySQL**, lalu klik tombol **Start** di sebelah kanannya.
+3. Tunggu sampai tulisan **Apache** dan **MySQL** berubah latar belakangnya menjadi **warna hijau**.
 
-### Langkah 1.2 — Buat Database & Tabel `media`
-1. Buka browser dan akses: http://localhost/phpmyadmin
-2. Klik tab **SQL** di bagian atas halaman awal `phpMyAdmin`.
-3. Ketik (atau salin) perintah SQL berikut, lalu klik tombol **Go / Kirim**:
+### Langkah 1.2 — Membuat Database `db_sismul` & Tabel `media`
+1. Buka browser (Chrome / Edge), ketik alamat `http://localhost/phpmyadmin` lalu tekan `Enter`.
+2. Di deretan menu bagian atas layar `phpMyAdmin`, klik tab bertuliskan **SQL**.
+3. Copy-paste kode SQL berikut ke dalam kotak putih besar, lalu klik tombol **Go** (atau **Kirim**) di pojok kanan bawah kotak:
 
 ```sql
 CREATE DATABASE IF NOT EXISTS db_sismul;
@@ -81,147 +85,178 @@ CREATE TABLE IF NOT EXISTS media (
 );
 ```
 
-```mermaid
-erDiagram
-    MEDIA {
-        int id PK "ID unik otomatis"
-        varchar judul "Judul karya multimedia"
-        enum kategori "animasi | video | audio | foto"
-        varchar pembuat "Nama anggota pembuat"
-        text deskripsi "Penjelasan karya & tools"
-        varchar nama_file_asli "Nama file saat diupload"
-        varchar file_path "Lokasi file di folder uploads/"
-        varchar tipe_mime "Contoh: video/mp4, image/gif"
-        bigint ukuran_file "Ukuran file dalam satuan byte"
-        timestamp created_at "Waktu pertama diupload"
-        timestamp updated_at "Waktu terakhir diedit"
-    }
-```
-
-> [!TIP]
-> **Poin Plus Wawancara Aslab:** Mengapa file video/foto tidak disimpan langsung sebagai `BLOB` di dalam MySQL, melainkan disimpan di folder `uploads/` dan database hanya menyimpan `file_path`?
-> **Jawaban:** Menyimpan file multimedia berukuran puluhan MB langsung di database (`BLOB`) membuat ukuran database membengkak dan query menjadi lambat. Best practice-nya adalah menyimpan **file fisik di filesystem (`uploads/`)** dan menyimpan **path/lokasinya beserta metadata di MySQL**.
-
 ---
 
-## Tahap 2: Inisialisasi Proyek JS & Struktur Folder
+## BAB 2 — Membuat Struktur Folder `backend` & `frontend` (Langkah demi Langkah!)
 
-Pastikan kamu bekerja di dalam folder proyek `c:\Users\user\Documents\UjianSismul`.
+Sekarang kita mulai dari posisi folder `UjianSismul` yang sudah bersih. Ikuti pelan-pelan dari **Langkah 2.1 sampai 2.5**.
 
-### Langkah 2.1 — Buka Terminal & Install 3 Library Utama
-Buka Terminal (PowerShell / Terminal VS Code) di folder `c:\Users\user\Documents\UjianSismul`, lalu jalankan perintah ini satu per satu:
+### Langkah 2.1 — Membuka Panel Terminal di Editor
+1. Lihat deretan menu paling atas layar editor ini (`File`, `Edit`, `Selection`, `View`, `Go`, `Run`, **`Terminal`**).
+2. Klik menu **`Terminal`** -> lalu klik **`New Terminal`** (atau tekan **`Ctrl` + `` ` ``** di keyboard, yaitu tombol di sebelah kiri angka `1`).
+3. Di bagian bawah layar akan muncul kotak Terminal dengan tulisan seperti ini:
+   ```text
+   PS C:\Users\user\Documents\UjianSismul>
+   ```
+
+### Langkah 2.2 — Membuat Semua Folder & File Kosong (Pilih Salah Satu Cara!)
+
+Pemula sering tidak sengaja membuat folder baru **nyasar masuk ke dalam folder `docs`**. Agar rapi dan tidak salah tempat, kamu boleh memilih **Cara A (Klik Manual)** atau **Cara B (Perintah Cepat di Terminal)**:
+
+#### Pilihan Cara A: Membuat Manual dengan Klik Mouse di Panel Kiri (Explorer)
+1. Lihat panel sebelah kiri (**Explorer**) tempat daftar folder berada.
+2. **PENTING:** Klik dulu **area kosong** di bawah folder `docs` supaya folder `docs` tidak sedang tersorot/aktif.
+3. Klik ikon **New Folder** (gambar map dengan tanda `+` di samping tulisan `UJIANSISMUL`), lalu buat 3 folder utama satu per satu:
+   - `backend`
+   - `frontend`
+   - `database`
+4. Klik folder **`backend`**, lalu di dalamnya klik **New Folder** untuk membuat 4 subfolder:
+   - `config`
+   - `middleware`
+   - `routes`
+   - `uploads`
+5. Klik folder **`frontend`**, lalu di dalamnya klik **New Folder** untuk membuat 2 subfolder:
+   - `css`
+   - `js`
+6. Sekarang buat **file kosongnya** dengan mengklik folder tujuan terlebih dahulu, lalu klik ikon **New File** (gambar kertas dengan tanda `+`):
+   - Klik area kosong paling bawah -> buat file `.gitignore`
+   - Klik folder `backend/config` -> buat file `db.js`
+   - Klik folder `backend/middleware` -> buat file `upload.js`
+   - Klik folder `backend/routes` -> buat file `mediaRoutes.js`
+   - Klik folder `backend` -> buat file `server.js`
+   - Klik folder `frontend` -> buat file `index.html`
+   - Klik folder `frontend/css` -> buat file `style.css`
+   - Klik folder `frontend/js` -> buat file `app.js`
+
+#### Pilihan Cara B: Membuat Kerangka Folder & File Kosong via Terminal (Anti Nyasar!)
+Kalau kamu takut salah klik folder, copy perintah di bawah ini, paste ke Terminal bawah (`PS C:\Users\user\Documents\UjianSismul>`), lalu tekan `Enter`. *(Perintah ini hanya membuat folder dan file kosong 0 baris, kamu tetap akan mengetik semua kodenya sendiri!)*:
 
 ```powershell
-npm init -y
-npm install express mysql2 multer
+mkdir backend\config, backend\middleware, backend\routes, backend\uploads, frontend\css, frontend\js, database -Force; New-Item .gitignore, backend\config\db.js, backend\middleware\upload.js, backend\routes\mediaRoutes.js, backend\server.js, frontend\index.html, frontend\css\style.css, frontend\js\app.js -ItemType File -Force
 ```
 
-Penjelasan fungsi ketiga library (wajib hafal untuk wawancara):
-- `express`: Membuat web server HTTP dan rute REST API CRUD (`/api/media`).
-- `mysql2`: Menghubungkan JavaScript (Node.js) dengan database MySQL/MariaDB di XAMPP.
-- `multer`: Menangani upload file (`multipart/form-data`) dari form browser ke folder `uploads/`.
-
-### Langkah 2.2 — Atur Script di `package.json`
-Buka file `package.json` yang baru terbentuk, lalu ubah bagian `"scripts"` menjadi seperti ini:
-
-```json
-  "scripts": {
-    "start": "node server.js",
-    "dev": "node --watch server.js"
-  },
-```
-*(Fitur `--watch` adalah fitur bawaan Node.js v22 di laptopmu agar server otomatis restart setiap kali kamu menyimpan perubahan pada `server.js`.)*
-
-### Langkah 2.3 — Buat Folder Proyek Secara Manual
-Buat folder dan file kosong berikut di dalam `UjianSismul` sehingga strukturnya menjadi seperti ini:
+### Langkah 2.3 — Mengisi File `.gitignore` (Supaya GitHub Kamu Tetap Bersih!)
+1. Klik file **`.gitignore`** di panel kiri.
+2. Ketik 2 baris ini saja:
 
 ```text
-UjianSismul/
-├── database/              <-- Tempat menyimpan export db_sismul.sql nanti
-├── public/                <-- Tempat semua kode tampilan (Frontend)
-│   ├── index.html
-│   ├── style.css
-│   └── app.js
-├── uploads/               <-- Tempat file multimedia tersimpan otomatis
-│   ├── animasi/
-│   ├── video/
-│   ├── audio/
-│   └── foto/
-├── package.json
-└── server.js              <-- Kode server & API CRUD (Backend)
+node_modules/
+backend/node_modules/
 ```
+
+3. Tekan **`Ctrl` + `S`** untuk menyimpan.
+   *(Fungsinya: saat kamu upload ke GitHub nanti, ribuan file library `node_modules` tidak ikut membebani GitHub, tetapi karya foto/video/audio/animasi di `backend/uploads/` dan `database/` tetap ikut tersimpan!)*
+
+### Langkah 2.4 — Masuk ke Folder `backend` & Menginstal 3 Library
+Perhatikan baik-baik! Kali ini kita menginstal library **di dalam folder `backend`**, bukan di luar!
+
+1. Klik kotak **Terminal** di bagian bawah layar.
+2. Ketik perintah ini untuk masuk ke dalam folder `backend`, lalu tekan `Enter`:
+   ```powershell
+   cd backend
+   ```
+3. **CEK WAJIB:** Lihat tulisan di sebelah kiri kursor terminalmu sekarang. Pastikan tulisannya sudah berubah menjadi:
+   ```text
+   PS C:\Users\user\Documents\UjianSismul\backend>
+   ```
+   *(Harus ada kata `\backend>` di ujungnya!)*
+4. Setelah yakin berada di `\backend>`, ketik perintah pertama ini lalu tekan `Enter`:
+   ```powershell
+   npm init -y
+   ```
+   *(Ini akan membuat file `package.json` di dalam folder `backend`.)*
+5. Lanjut ketik perintah kedua ini lalu tekan `Enter` (tunggu 5–10 detik sampai selesai):
+   ```powershell
+   npm install express mysql2 multer
+   ```
+
+### Langkah 2.5 — Mengatur Tombol Start di `backend/package.json`
+1. Di panel kiri, buka folder `backend`, lalu klik file **`package.json`**.
+2. Cari bagian `"scripts"` (sekitar baris ke-6) yang awalnya bertuliskan:
+   ```json
+     "scripts": {
+       "test": "echo \"Error: no test specified\" && exit 1"
+     },
+   ```
+3. Ganti bagian `"scripts"` tersebut menjadi seperti ini (hati-hati tanda koma `,` di setelah kurung kurawal `}` jangan sampai terhapus!):
+   ```json
+     "scripts": {
+       "start": "node server.js",
+       "dev": "node --watch server.js"
+     },
+   ```
+4. Tekan **`Ctrl` + `S`** untuk menyimpan `package.json`.
 
 ---
 
-## Tahap 3: Membuat Backend JavaScript (`server.js`)
+## BAB 3 — Mengetik Kode `backend/` (4 File Kecil & Rapi)
 
-Buka file `server.js` yang masih kosong, lalu **ketik bertahap dari Bagian 3A sampai 3D** di bawah ini secara berurutan di dalam file yang sama.
+Sekarang kita akan mengisi 4 file di dalam folder `backend` satu per satu. Jangan lupa selalu tekan **`Ctrl` + `S`** setiap selesai mengetik satu file!
 
-### Bagian 3A — Import Module & Siapkan Folder Otomatis
-Bagian ini memanggil library yang dibutuhkan dan memastikan keempat subfolder `uploads/` selalu tersedia.
+---
+
+### Langkah 3.1 — File 1: `backend/config/db.js` (Kabel ke MySQL XAMPP)
+
+**Tugas file ini:** Hanya satu, yaitu menghubungkan program JavaScript kita ke database `db_sismul` di MySQL XAMPP.
+
+1. Klik file **`backend/config/db.js`** di panel kiri.
+2. Ketik (atau salin sambil pahami) 15 baris kode berikut:
 
 ```javascript
-const express = require('express');
 const mysql = require('mysql2/promise');
-const multer = require('multer');
-const path = require('path');
-const fs = require('fs');
 
-const app = express();
-const PORT = 3000;
-
-const KATEGORI_VALID = ['animasi', 'video', 'audio', 'foto'];
-
-// Pastikan folder uploads beserta sub-kategorinya selalu ada
-KATEGORI_VALID.forEach((kat) => {
-  const dir = path.join(__dirname, 'uploads', kat);
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
-  }
-});
-
-// Middleware pembaca JSON & penyaji file statis
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
-app.use(express.static(path.join(__dirname, 'public')));
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
-```
-
-### Bagian 3B — Koneksi ke MySQL XAMPP & Fungsi Hapus File Fisik
-Lanjutkan mengetik di bawah Bagian 3A:
-
-```javascript
-// Konfigurasi koneksi ke MySQL XAMPP
-// Gunakan 127.0.0.1 (IPv4) agar tidak bentrok dengan IPv6 ::1 di Windows
+// Membuka jalur koneksi ke MySQL XAMPP
 const pool = mysql.createPool({
-  host: '127.0.0.1',
-  port: 3306,
-  user: 'root',
-  password: '',
-  database: 'db_sismul',
+  host: '127.0.0.1',      // Alamat MySQL lokal di laptop
+  port: 3306,             // Port standar MySQL di XAMPP
+  user: 'root',           // Username standar XAMPP
+  password: '',           // Password standar XAMPP memang kosong
+  database: 'db_sismul',  // Nama database yang kita buat di phpMyAdmin
   waitForConnections: true,
   connectionLimit: 10
 });
 
-// Helper: Menghapus file fisik dari folder uploads/ saat data diedit/dihapus
-function hapusFileFisik(filePathRelatif) {
-  if (!filePathRelatif) return;
-  const cleanPath = filePathRelatif.replace(/^\/+/, '');
-  const fullPath = path.join(__dirname, cleanPath);
-  if (fs.existsSync(fullPath)) {
-    fs.unlinkSync(fullPath);
-  }
-}
+module.exports = pool;
 ```
 
-### Bagian 3C — Konfigurasi Upload File Multimedia (`Multer`)
-Lanjutkan mengetik di bawah Bagian 3B. Di sini kita mengatur folder tujuan sesuai kategori serta memvalidasi ekstensi file:
-- **Animasi**: `.gif`, `.webp`, `.mp4`, `.webm`
-- **Video**: `.mp4`, `.webm`, `.ogg`, `.mov`, `.mkv`
-- **Audio**: `.mp3`, `.wav`, `.ogg`, `.m4a`, `.aac`, `.flac`
-- **Foto**: `.jpg`, `.jpeg`, `.png`, `.webp`, `.svg`
+3. Tekan **`Ctrl` + `S`** untuk menyimpan.
+
+**Penjelasan Mudah untuk Wawancara:**
+- `mysql.createPool(...)`: Membuka kolam koneksi ke MySQL supaya server bisa melayani banyak perintah database dengan cepat tanpa buka-tutup koneksi berulang kali.
+- `module.exports = pool`: Membagikan koneksi `pool` ini supaya bisa dipakai oleh file `mediaRoutes.js`.
+
+---
+
+### Langkah 3.2 — File 2: `backend/middleware/upload.js` (Penjaga Upload File)
+
+**Tugas file ini:**
+1. Memastikan folder `backend/uploads/animasi`, `video`, `audio`, dan `foto` otomatis dibuat.
+2. Mengecek apakah format file yang di-upload cocok dengan kategorinya (misalnya jangan sampai pilih kategori `Foto` tapi meng-upload `.mp3`).
+3. Memberi nama unik dengan angka waktu (`Date.now()`) di depan nama file supaya kalau ada 2 file bernama `tugas.mp4`, file lama tidak tertimpa.
+4. Menyediakan fungsi `hapusFileFisik()` untuk menghapus file dari folder `uploads` saat data karya dihapus atau diganti.
+
+1. Klik file **`backend/middleware/upload.js`** di panel kiri.
+2. Ketik kode berikut sampai selesai:
 
 ```javascript
+const multer = require('multer');
+const path = require('path');
+const fs = require('fs');
+
+const KATEGORI_VALID = ['animasi', 'video', 'audio', 'foto'];
+
+// Lokasi folder backend/uploads
+const UPLOADS_DIR = path.join(__dirname, '..', 'uploads');
+
+// Otomatis membuat folder uploads/animasi, video, audio, foto jika belum ada
+KATEGORI_VALID.forEach((kat) => {
+  const folderKategori = path.join(UPLOADS_DIR, kat);
+  if (!fs.existsSync(folderKategori)) {
+    fs.mkdirSync(folderKategori, { recursive: true });
+  }
+});
+
+// Daftar ekstensi file yang diizinkan untuk tiap kategori
 const FORMAT_KATEGORI = {
   animasi: ['.gif', '.webp', '.mp4', '.webm'],
   video: ['.mp4', '.webm', '.ogg', '.mov', '.mkv'],
@@ -229,35 +264,37 @@ const FORMAT_KATEGORI = {
   foto: ['.jpg', '.jpeg', '.png', '.webp', '.svg']
 };
 
+// Aturan lokasi penyimpanan & penamaan file
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
     const kat = KATEGORI_VALID.includes(req.body.kategori) ? req.body.kategori : 'foto';
-    cb(null, path.join(__dirname, 'uploads', kat));
+    cb(null, path.join(UPLOADS_DIR, kat));
   },
   filename: (req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase();
-    const baseName = path
+    const namaBersih = path
       .basename(file.originalname, ext)
       .replace(/[^a-zA-Z0-9_-]/g, '_');
-    cb(null, `${Date.now()}-${baseName}${ext}`);
+    cb(null, `${Date.now()}-${namaBersih}${ext}`);
   }
 });
 
+// Konfigurasi Multer (batas maksimal 200 MB + cek ekstensi)
 const upload = multer({
-  storage,
-  limits: { fileSize: 200 * 1024 * 1024 }, // Maksimal 200 MB
+  storage: storage,
+  limits: { fileSize: 200 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
     const kat = req.body.kategori;
     const ext = path.extname(file.originalname).toLowerCase();
 
     if (!KATEGORI_VALID.includes(kat)) {
-      return cb(new Error('Kategori tidak valid! Pilih animasi, video, audio, atau foto.'));
+      return cb(new Error('Kategori tidak valid!'));
     }
 
     if (!FORMAT_KATEGORI[kat].includes(ext)) {
       return cb(
         new Error(
-          `Format ${ext} tidak cocok untuk kategori ${kat}. Gunakan: ${FORMAT_KATEGORI[kat].join(', ')}`
+          `File ${ext} tidak cocok untuk kategori ${kat}. Gunakan format: ${FORMAT_KATEGORI[kat].join(', ')}`
         )
       );
     }
@@ -265,14 +302,45 @@ const upload = multer({
     cb(null, true);
   }
 });
+
+// Fungsi untuk menghapus file asli dari folder backend/uploads saat data dihapus/diganti
+function hapusFileFisik(filePathRelatif) {
+  if (!filePathRelatif) return;
+  const pathBersih = filePathRelatif.replace(/^\/+/, '');
+  const fullPath = path.join(__dirname, '..', pathBersih);
+  if (fs.existsSync(fullPath)) {
+    fs.unlinkSync(fullPath);
+  }
+}
+
+module.exports = { upload, hapusFileFisik, KATEGORI_VALID };
 ```
 
-### Bagian 3D — Endpoint REST API CRUD (`GET`, `POST`, `PUT`, `DELETE`) & Menjalankan Server
-Lanjutkan mengetik di bawah Bagian 3C hingga selesai:
+3. Tekan **`Ctrl` + `S`** untuk menyimpan.
+
+---
+
+### Langkah 3.3 — File 3: `backend/routes/mediaRoutes.js` (4 Mesin CRUD)
+
+**Tugas file ini:** Menjalankan keempat operasi **CRUD** ke tabel `media` di MySQL XAMPP:
+1. **READ (`router.get`)**: Mengambil daftar semua karya untuk ditampilkan di galeri.
+2. **CREATE (`router.post`)**: Menyimpan karya baru yang di-upload.
+3. **UPDATE (`router.put`)**: Mengubah judul/deskripsi/kategori karya (dan mengganti file jika user memilih file baru).
+4. **DELETE (`router.delete`)**: Menghapus karya dari database sekaligus menghapus file-nya dari folder `uploads`.
+
+Supaya tidak pusing, ketik isi **`backend/routes/mediaRoutes.js`** secara berurutan dari **Bagian A sampai D** di dalam file yang sama:
+
+#### Bagian A — Memanggil Koneksi Database & Penjaga Upload + Fitur READ (Ambil Data)
+Buka **`backend/routes/mediaRoutes.js`**, ketik bagian awal ini:
 
 ```javascript
-// 1. READ: Ambil semua karya multimedia (mendukung filter kategori & pencarian)
-app.get('/api/media', async (req, res) => {
+const express = require('express');
+const router = express.Router();
+const pool = require('../config/db');
+const { upload, hapusFileFisik, KATEGORI_VALID } = require('../middleware/upload');
+
+// 1. READ: Mengambil daftar karya dari database MySQL
+router.get('/', async (req, res) => {
   try {
     const { kategori, search } = req.query;
     let sql = 'SELECT * FROM media WHERE 1=1';
@@ -293,12 +361,17 @@ app.get('/api/media', async (req, res) => {
     const [rows] = await pool.query(sql, params);
     res.json(rows);
   } catch (err) {
-    res.status(500).json({ error: 'Gagal mengambil data dari MySQL XAMPP: ' + err.message });
+    res.status(500).json({ error: 'Gagal mengambil data dari MySQL: ' + err.message });
   }
 });
+```
 
-// 2. CREATE: Upload karya multimedia baru
-app.post('/api/media', upload.single('file_media'), async (req, res) => {
+#### Bagian B — Fitur CREATE (Tambah / Upload Karya Baru)
+Masih di file **`backend/routes/mediaRoutes.js`**, lanjut ketik tepat di bawah Bagian A:
+
+```javascript
+// 2. CREATE: Menyimpan karya baru ke folder uploads & MySQL
+router.post('/', upload.single('file_media'), async (req, res) => {
   try {
     const { judul, kategori, pembuat, deskripsi } = req.body;
 
@@ -334,9 +407,14 @@ app.post('/api/media', upload.single('file_media'), async (req, res) => {
     res.status(500).json({ error: 'Gagal menyimpan karya: ' + err.message });
   }
 });
+```
 
-// 3. UPDATE: Edit informasi karya (dan ganti file jika user mengupload file baru)
-app.put('/api/media/:id', upload.single('file_media'), async (req, res) => {
+#### Bagian C — Fitur UPDATE (Edit Karya)
+Masih di file **`backend/routes/mediaRoutes.js`**, lanjut ketik di bawah Bagian B:
+
+```javascript
+// 3. UPDATE: Mengubah data karya (dan mengganti file jika user memilih file baru)
+router.put('/:id', upload.single('file_media'), async (req, res) => {
   try {
     const { id } = req.params;
     const { judul, kategori, pembuat, deskripsi } = req.body;
@@ -359,7 +437,7 @@ app.put('/api/media/:id', upload.single('file_media'), async (req, res) => {
     let tipeMime = lama.tipe_mime;
     let ukuranFile = lama.ukuran_file;
 
-    // Jika user meng-upload file pengganti baru
+    // Kalau user memilih file baru saat Edit, hapus file lama & pakai file baru
     if (req.file) {
       hapusFileFisik(lama.file_path);
       namaFileAsli = req.file.originalname;
@@ -391,9 +469,14 @@ app.put('/api/media/:id', upload.single('file_media'), async (req, res) => {
     res.status(500).json({ error: 'Gagal memperbarui karya: ' + err.message });
   }
 });
+```
 
-// 4. DELETE: Hapus karya dari database sekaligus hapus file fisiknya
-app.delete('/api/media/:id', async (req, res) => {
+#### Bagian D — Fitur DELETE (Hapus Karya) & Export Router
+Masih di file **`backend/routes/mediaRoutes.js`**, ketik bagian penutup ini di paling bawah, lalu tekan **`Ctrl` + `S`**:
+
+```javascript
+// 4. DELETE: Menghapus karya dari MySQL sekaligus menghapus file fisiknya
+router.delete('/:id', async (req, res) => {
   try {
     const { id } = req.params;
     const [existing] = await pool.query('SELECT * FROM media WHERE id = ?', [id]);
@@ -411,7 +494,49 @@ app.delete('/api/media/:id', async (req, res) => {
   }
 });
 
-// Penanganan error dari Multer (misal ukuran file > 200MB atau ekstensi salah)
+module.exports = router;
+```
+
+---
+
+### Langkah 3.4 — File 4: `backend/server.js` (Saklar Utama Server)
+
+**Tugas file ini:** Menyalakan server di `http://localhost:3000`, menghubungkan folder `frontend/` agar tampil di browser, menghubungkan folder `uploads/` agar gambar/video bisa diputar, dan memasang rute `/api/media`.
+
+1. Klik file **`backend/server.js`** di panel kiri.
+2. Ketik kode pendek berikut:
+
+```javascript
+const express = require('express');
+const multer = require('multer');
+const path = require('path');
+const mediaRoutes = require('./routes/mediaRoutes');
+
+const app = express();
+const PORT = 3000;
+
+// Mengizinkan akses antar-port lokal (misalnya jika frontend dibuka via Live Server)
+app.use((req, res, next) => {
+  res.header('Access-Control-Allow-Origin', '*');
+  res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  res.header('Access-Control-Allow-Headers', 'Content-Type');
+  if (req.method === 'OPTIONS') return res.sendStatus(200);
+  next();
+});
+
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// Menyajikan halaman website dari folder ../frontend
+app.use(express.static(path.join(__dirname, '..', 'frontend')));
+
+// Menyajikan file multimedia dari folder ./uploads
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+
+// Memasang keempat mesin CRUD pada alamat /api/media
+app.use('/api/media', mediaRoutes);
+
+// Penangkap pesan error upload (ukuran > 200MB atau salah format file)
 app.use((err, req, res, next) => {
   if (err instanceof multer.MulterError) {
     if (err.code === 'LIMIT_FILE_SIZE') {
@@ -430,20 +555,51 @@ app.listen(PORT, () => {
 });
 ```
 
-### Checkpoint Uji Coba Tahap 3!
-Sebelum lanjut ke HTML, tes dulu backend kamu:
-1. Jalankan di terminal: `npm run dev`
-2. Buka browser ke: http://localhost:3000/api/media
-3. Jika layar menampilkan **`[]`** (array kosong tanpa pesan error), selamat! Backend JavaScript kamu sudah resmi terhubung ke MySQL XAMPP!
+3. Tekan **`Ctrl` + `S`** untuk menyimpan.
 
 ---
 
-## Tahap 4: Membuat Kerangka Halaman (`public/index.html`)
+### CHECKPOINT UJI COBA BACKEND (Wajib Tes Sekarang!)
 
-> [!IMPORTANT]
-> Perhatikan urutan input di dalam `<form id="mediaForm">`: elemen `<select id="kategori" name="kategori">` **wajib berada di atas** `<input type="file" id="file_media">`. Dengan begitu, saat browser mengirim `FormData`, `Multer` di `server.js` sudah mengetahui kategori yang dipilih sebelum menyimpan file ke folder `uploads/<kategori>`.
+Sebelum lanjut mengetik `frontend`, kita buktikan dulu apakah `backend` kamu sudah jalan sempurna:
 
-Buka `public/index.html` dan ketik kode berikut:
+1. Lihat Terminal bawah. Pastikan tulisannya berada di dalam folder `backend`:
+   `PS C:\Users\user\Documents\UjianSismul\backend>`
+   *(Jika tulisannya masih `\UjianSismul>`, ketik `cd backend` lalu `Enter`.)*
+2. Ketik perintah ini lalu tekan `Enter`:
+   ```powershell
+   npm run dev
+   ```
+3. Jika berhasil, di Terminal akan muncul tulisan:
+   `Server Sistem Multimedia aktif di http://localhost:3000`
+4. Sekarang buka browser (Chrome/Edge) dan ketik alamat ini:
+   `http://localhost:3000/api/media`
+5. **Tanda Sukses 100%:** Layar browser menampilkan kurung siku kosong **`[]`** tanpa pesan error!
+   *(Biarkan terminal itu tetap menyala, tidak usah ditutup! Karena pakai `--watch`, server otomatis menyegarkan diri setiap kamu menyimpan file.)*
+
+#### Kalau Muncul Error di Checkpoint Ini, Cek Tabel Solusi Berikut:
+| Pesan Error yang Muncul | Penyebabnya | Solusinya |
+| :--- | :--- | :--- |
+| `ECONNREFUSED 127.0.0.1:3306` | MySQL di XAMPP belum nyala | Buka XAMPP Control Panel -> klik **Start** pada **MySQL** |
+| `Cannot find module './routes/mediaRoutes'` | Nama folder/file salah ketik atau file belum di-Save | Cek ejaan nama file di panel kiri & tekan `Ctrl + S` di semua file |
+| `Missing script: "dev"` | Terminal belum masuk ke folder `backend`, atau `package.json` belum di-Save | Ketik `cd backend` di terminal, dan pastikan `backend/package.json` sudah di-Save |
+
+---
+
+## BAB 4 — Mengetik Kode `frontend/` (3 File Tampilan Website)
+
+Sekarang `backend` sudah hidup! Saatnya kita membuat wajah websitenya di folder **`frontend/`**.
+
+---
+
+### Langkah 4.1 — File 5: `frontend/index.html` (Kerangka Halaman Website)
+
+Perhatikan dua baris penghubung di dalam `index.html` ini:
+- `<link rel="stylesheet" href="css/style.css" />` (memanggil file desain di `frontend/css/style.css`)
+- `<script src="js/app.js"></script>` (memanggil otak tombol di `frontend/js/app.js`)
+
+1. Klik file **`frontend/index.html`** di panel kiri.
+2. Ketik kode HTML berikut sampai selesai:
 
 ```html
 <!DOCTYPE html>
@@ -452,10 +608,10 @@ Buka `public/index.html` dan ketik kode berikut:
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Galeri Sistem Multimedia - CRUD Project</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
-  <!-- Header Utama -->
+  <!-- BAGIAN 1: Header Judul & Tombol Upload -->
   <header class="topbar">
     <div class="container topbar-inner">
       <div>
@@ -468,7 +624,7 @@ Buka `public/index.html` dan ketik kode berikut:
   </header>
 
   <main class="container">
-    <!-- Ringkasan Statistik Karya -->
+    <!-- BAGIAN 2: Kotak Statistik Jumlah Karya -->
     <section class="stats-grid">
       <div class="stat-card">
         <span class="stat-label">Total Karya</span>
@@ -492,7 +648,7 @@ Buka `public/index.html` dan ketik kode berikut:
       </div>
     </section>
 
-    <!-- Filter Kategori & Pencarian -->
+    <!-- BAGIAN 3: Tombol Filter Kategori & Kotak Pencarian -->
     <section class="toolbar">
       <div class="filter-tabs" id="filterTabs">
         <button class="tab active" data-kategori="semua">Semua</button>
@@ -510,7 +666,7 @@ Buka `public/index.html` dan ketik kode berikut:
       </div>
     </section>
 
-    <!-- Daftar Kartu Galeri -->
+    <!-- BAGIAN 4: Tempat Kartu-Kartu Karya Muncul -->
     <section id="mediaGrid" class="media-grid"></section>
     <div id="emptyState" class="empty-state hidden">
       <h3>Belum Ada Karya Multimedia</h3>
@@ -518,7 +674,7 @@ Buka `public/index.html` dan ketik kode berikut:
     </div>
   </main>
 
-  <!-- MODAL 1: Form Tambah & Edit Karya -->
+  <!-- BAGIAN 5: Popup Modal Form Upload & Edit Karya -->
   <div id="formModal" class="modal-overlay hidden">
     <div class="modal-card">
       <div class="modal-header">
@@ -537,6 +693,7 @@ Buka `public/index.html` dan ketik kode berikut:
         <div class="form-row">
           <div class="form-group">
             <label for="kategori">Kategori Materi *</label>
+            <!-- PENTING: Pilihan kategori diletakkan di atas input file -->
             <select id="kategori" name="kategori" required>
               <option value="animasi">Animasi</option>
               <option value="video">Video</option>
@@ -567,7 +724,7 @@ Buka `public/index.html` dan ketik kode berikut:
           <small id="formatHint" class="hint-text">Format yang didukung: .gif, .webp, .mp4, .webm</small>
         </div>
 
-        <!-- Kotak Live Preview sebelum tombol Simpan diklik -->
+        <!-- Kotak preview media otomatis sebelum klik Simpan -->
         <div id="uploadPreviewBox" class="upload-preview hidden"></div>
 
         <div class="modal-actions">
@@ -578,7 +735,7 @@ Buka `public/index.html` dan ketik kode berikut:
     </div>
   </div>
 
-  <!-- MODAL 2: Pemutar & Detail Karya -->
+  <!-- BAGIAN 6: Popup Modal Pemutar Video/Audio/Foto Ukuran Besar -->
   <div id="playerModal" class="modal-overlay hidden">
     <div class="modal-card modal-large">
       <div class="modal-header">
@@ -590,16 +747,19 @@ Buka `public/index.html` dan ketik kode berikut:
     </div>
   </div>
 
-  <script src="app.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>
 ```
 
+3. Tekan **`Ctrl` + `S`**. Coba buka `http://localhost:3000` di browser — kamu sudah bisa melihat tulisan halaman utamanya (masih putih polos karena `style.css` belum diisi)!
+
 ---
 
-## Tahap 5: Membuat Desain Tampilan (`public/style.css`)
+### Langkah 4.2 — File 6: `frontend/css/style.css` (Warna & Desain Tampilan)
 
-Buka `public/style.css` dan ketik kode styling berikut untuk membuat tampilan studio gelap modern dengan pembeda warna jelas di tiap kategori multimedia:
+1. Klik file **`frontend/css/style.css`** di panel kiri.
+2. Ketik kode CSS berikut, lalu tekan **`Ctrl` + `S`**:
 
 ```css
 :root {
@@ -722,7 +882,7 @@ body {
   font-size: 0.82rem;
 }
 
-/* Statistik */
+/* Kotak Statistik */
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -754,7 +914,7 @@ body {
   font-size: 1.55rem;
 }
 
-/* Filter & Search */
+/* Filter & Pencarian */
 .toolbar {
   display: flex;
   justify-content: space-between;
@@ -802,7 +962,7 @@ body {
   color: var(--text-main);
 }
 
-/* Grid Kartu Media */
+/* Grid Kartu Galeri */
 .media-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
@@ -949,7 +1109,7 @@ body {
   margin-bottom: 0.45rem;
 }
 
-/* Modal */
+/* Popup Modal */
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -1086,14 +1246,19 @@ body {
 }
 ```
 
+3. Coba refresh browser di `http://localhost:3000` (`F5`) — sekarang tampilan websitemu langsung berubah jadi tema gelap modern!
+
 ---
 
-## Tahap 6: Membuat Logika Frontend JavaScript (`public/app.js`)
+### Langkah 4.3 — File 7 (Terakhir!): `frontend/js/app.js` (Penggerak Tombol & CRUD)
 
-Inilah otak sisi browser yang memanggil API CRUD di `server.js` menggunakan `fetch()` tanpa me-reload halaman. Buka `public/app.js` dan ketik secara bertahap:
+Sekarang tinggal menghidupkan semua tombolnya! Buka **`frontend/js/app.js`**, lalu ketik **Bagian A sampai D** secara berurutan di dalam file tersebut:
 
+#### Bagian A — Variabel Utama, Deteksi Alamat Backend, & Fungsi Bantuan
 ```javascript
-// State utama di sisi browser
+// Otomatis mengarah ke http://localhost:3000 walaupun dibuka lewat Live Server
+const API_ORIGIN = window.location.port === '3000' ? '' : 'http://localhost:3000';
+
 let allMedia = [];
 let activeKategori = 'semua';
 let previewObjectUrl = null;
@@ -1117,7 +1282,7 @@ const INFO_FORMAT = {
   }
 };
 
-// Referensi elemen DOM
+// Mengambil elemen-elemen HTML berdasarkan ID
 const mediaGrid = document.getElementById('mediaGrid');
 const emptyState = document.getElementById('emptyState');
 const searchInput = document.getElementById('searchInput');
@@ -1142,7 +1307,7 @@ const playerTitle = document.getElementById('playerTitle');
 const playerStage = document.getElementById('playerStage');
 const playerMeta = document.getElementById('playerMeta');
 
-// Helper keamanan teks HTML & format ukuran file
+// Mengamankan teks judul/deskripsi agar tidak merusak tag HTML
 function escapeHtml(teks) {
   return String(teks || '')
     .replace(/&/g, '&amp;')
@@ -1151,23 +1316,29 @@ function escapeHtml(teks) {
     .replace(/"/g, '&quot;');
 }
 
+// Mengubah angka byte menjadi KB atau MB yang mudah dibaca
 function formatUkuran(bytes) {
   if (bytes < 1024) return bytes + ' B';
   if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
   return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
 }
 
+// Mengecek apakah file merupakan format video (.mp4/.webm/dll)
 function apakahFileVideo(filePath, tipeMime) {
   if (tipeMime && tipeMime.startsWith('video/')) return true;
   return /\.(mp4|webm|ogg|mov|mkv)$/i.test(filePath || '');
 }
+```
 
-// Menentukan cara merender thumbnail kartu berdasarkan kategori & jenis file
+#### Bagian B — Menampilkan Kartu Galeri & Mengambil Data dari Backend (READ)
+Lanjut ketik di bawah Bagian A:
+
+```javascript
+// Membuat tampilan gambar/video/audio kecil pada kartu galeri
 function buatThumbnailKartu(item) {
-  const src = encodeURI(item.file_path);
+  const src = `${API_ORIGIN}${encodeURI(item.file_path)}`;
 
   if (item.kategori === 'animasi') {
-    // Animasi bisa berupa video loop (.mp4/.webm) atau gambar bergerak (.gif/.webp)
     if (apakahFileVideo(item.file_path, item.tipe_mime)) {
       return `
         <video src="${src}" autoplay loop muted playsinline></video>
@@ -1196,17 +1367,16 @@ function buatThumbnailKartu(item) {
     `;
   }
 
-  // Default: Foto
   return `
     <img src="${src}" alt="${escapeHtml(item.judul)}" loading="lazy" />
     <span class="play-hint">Perbesar Foto</span>
   `;
 }
 
-// 1. READ: Mengambil seluruh data karya dari server.js
+// Meminta data karya ke backend (GET /api/media)
 async function muatDataMedia() {
   try {
-    const res = await fetch('/api/media');
+    const res = await fetch(`${API_ORIGIN}/api/media`);
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Gagal memuat data');
 
@@ -1214,7 +1384,7 @@ async function muatDataMedia() {
     perbaruiStatistik();
     renderGaleri();
   } catch (err) {
-    alert('Error koneksi server/database: ' + err.message);
+    alert('Pastikan server backend sudah menyala (npm run dev). Detail: ' + err.message);
   }
 }
 
@@ -1271,8 +1441,12 @@ function renderGaleri() {
     )
     .join('');
 }
+```
 
-// Menyesuaikan atribut accept & petunjuk format saat dropdown kategori berubah
+#### Bagian C — Live Preview File & Form Tambah / Edit Karya (CREATE & UPDATE)
+Lanjut ketik di bawah Bagian B:
+
+```javascript
 function sinkronkanInputFormat() {
   const info = INFO_FORMAT[kategoriInput.value];
   fileInput.accept = info.accept;
@@ -1288,7 +1462,7 @@ function bersihkanLivePreview() {
   uploadPreviewBox.classList.add('hidden');
 }
 
-// Live preview file lokal sebelum tombol Simpan ditekan
+// Menampilkan preview file begitu dipilih dari laptop (sebelum tombol Simpan diklik)
 fileInput.addEventListener('change', () => {
   bersihkanLivePreview();
   const file = fileInput.files[0];
@@ -1310,7 +1484,7 @@ fileInput.addEventListener('change', () => {
 
 kategoriInput.addEventListener('change', sinkronkanInputFormat);
 
-// Buka Modal Mode CREATE
+// Ketika tombol "+ Upload Karya Baru" diklik
 document.getElementById('btnTambah').addEventListener('click', () => {
   mediaForm.reset();
   mediaIdInput.value = '';
@@ -1322,7 +1496,7 @@ document.getElementById('btnTambah').addEventListener('click', () => {
   formModal.classList.remove('hidden');
 });
 
-// Buka Modal Mode UPDATE (Edit)
+// Ketika tombol "Edit" pada salah satu kartu diklik
 window.bukaModalEdit = function (id) {
   const item = allMedia.find((m) => m.id === id);
   if (!item) return;
@@ -1337,7 +1511,7 @@ window.bukaModalEdit = function (id) {
   deskripsiInput.value = item.deskripsi || '';
 
   formModalTitle.textContent = 'Edit Data Karya';
-  fileLabel.textContent = 'Ganti File Multimedia (Kosongkan jika tidak diganti)';
+  fileLabel.textContent = 'Ganti File Multimedia (Kosongkan jika tidak ingin mengganti file)';
   fileInput.required = false;
   sinkronkanInputFormat();
 
@@ -1352,14 +1526,13 @@ function tutupModalForm() {
 document.getElementById('btnCloseForm').addEventListener('click', tutupModalForm);
 document.getElementById('btnBatalForm').addEventListener('click', tutupModalForm);
 
-// 2. CREATE & 3. UPDATE: Kirim FormData ke Backend
+// Mengirim data form ke Backend saat tombol "Simpan Karya" diklik
 mediaForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   const id = mediaIdInput.value;
   const isEdit = Boolean(id);
 
   const formData = new FormData();
-  // Penting: append kategori sebelum file_media agar Multer membaca kategori lebih dulu!
   formData.append('judul', judulInput.value);
   formData.append('kategori', kategoriInput.value);
   formData.append('pembuat', pembuatInput.value);
@@ -1373,7 +1546,7 @@ mediaForm.addEventListener('submit', async (e) => {
   btnSimpan.textContent = 'Menyimpan...';
 
   try {
-    const url = isEdit ? `/api/media/${id}` : '/api/media';
+    const url = isEdit ? `${API_ORIGIN}/api/media/${id}` : `${API_ORIGIN}/api/media`;
     const method = isEdit ? 'PUT' : 'POST';
 
     const res = await fetch(url, { method, body: formData });
@@ -1390,8 +1563,13 @@ mediaForm.addEventListener('submit', async (e) => {
     btnSimpan.textContent = 'Simpan Karya';
   }
 });
+```
 
-// 4. DELETE: Hapus karya beserta file fisiknya
+#### Bagian D — Hapus Karya (DELETE), Popup Media Player, & Filter Tab
+Lanjut ketik bagian terakhir ini di bawah Bagian C, lalu tekan **`Ctrl` + `S`**:
+
+```javascript
+// Menghapus karya saat tombol "Hapus" diklik
 window.hapusKarya = async function (id) {
   const item = allMedia.find((m) => m.id === id);
   if (!item) return;
@@ -1400,7 +1578,7 @@ window.hapusKarya = async function (id) {
   if (!yakin) return;
 
   try {
-    const res = await fetch(`/api/media/${id}`, { method: 'DELETE' });
+    const res = await fetch(`${API_ORIGIN}/api/media/${id}`, { method: 'DELETE' });
     const hasil = await res.json();
     if (!res.ok) throw new Error(hasil.error || 'Gagal menghapus data');
 
@@ -1410,12 +1588,12 @@ window.hapusKarya = async function (id) {
   }
 };
 
-// MODAL PLAYER: Menampilkan karya dalam ukuran penuh + detail metadata
+// Membuka popup pemutar ukuran besar saat kartu diklik
 window.bukaPlayer = function (id) {
   const item = allMedia.find((m) => m.id === id);
   if (!item) return;
 
-  const src = encodeURI(item.file_path);
+  const src = `${API_ORIGIN}${encodeURI(item.file_path)}`;
   playerTitle.textContent = item.judul;
 
   if (item.kategori === 'video' || (item.kategori === 'animasi' && apakahFileVideo(item.file_path, item.tipe_mime))) {
@@ -1439,14 +1617,13 @@ window.bukaPlayer = function (id) {
 };
 
 function tutupModalPlayer() {
-  // Kosongkan playerStage agar suara video/audio langsung berhenti saat modal ditutup
   playerStage.innerHTML = '';
   playerModal.classList.add('hidden');
 }
 
 document.getElementById('btnClosePlayer').addEventListener('click', tutupModalPlayer);
 
-// Event Filter Tab & Pencarian
+// Mengaktifkan tab filter Semua / Animasi / Video / Audio / Foto
 filterTabs.addEventListener('click', (e) => {
   const btn = e.target.closest('.tab');
   if (!btn) return;
@@ -1459,51 +1636,52 @@ filterTabs.addEventListener('click', (e) => {
 
 searchInput.addEventListener('input', renderGaleri);
 
-// Muat data pertama kali saat halaman dibuka
+// Langsung ambil data saat halaman pertama kali dibuka
 muatDataMedia();
 ```
 
 ---
 
-## Tahap 7: Upload Karya Kelompok & Siapkan Paket Pengumpulan Lokal
+### CHECKPOINT UJI COBA WEBSITE LENGKAP!
 
-Karena Kakak Aslab meminta **aplikasi berjalan lokal dan di dalamnya sudah terisi karya Animasi, Video, Audio, dan Foto kelompokmu**, ikuti urutan ini setelah website selesai diketik:
-
-### Langkah 7.1 — Upload Keempat Karya Melalui Website
-1. Pastikan **XAMPP (Apache & MySQL)** menyala dan jalankan `npm run dev`.
-2. Buka http://localhost:3000 di browser.
-3. Klik **+ Upload Karya Baru** dan upload seluruh hasil praktikum kelompokmu:
-   - **Animasi** (`.gif` / `.webp` / `.mp4` / `.webm`)
-   - **Video** (`.mp4` / `.webm`)
-   - **Audio** (`.mp3` / `.wav` / `.ogg`)
-   - **Foto** (`.jpg` / `.png` / `.webp`)
-4. Cek folder `uploads/` di proyekmu — kamu akan melihat semua file tersebut sudah tersimpan rapi di dalam subfolder `animasi/`, `video/`, `audio/`, dan `foto/`!
-
-### Langkah 7.2 — Export Database `.sql` (Wajib Setelah Upload Selesai!)
-> [!WARNING]
-> Lakukan export `.sql` **setelah** semua karya kelompok selesai di-upload ke website, supaya data baris di file `.sql` sinkron dengan nama file fisik yang ada di dalam folder `uploads/`.
-
-1. Buka http://localhost/phpmyadmin dan klik database **`db_sismul`** di panel kiri.
-2. Klik menu **Export** di bagian atas.
-3. Pilih format **SQL**, lalu klik **Export / Go**.
-4. Simpan file hasil download ke dalam folder proyekmu di: `database/db_sismul.sql`.
-
-### Langkah 7.3 — Pengumpulan ke Google Drive & Link IFLab
-- **Untuk Google Drive Kelas**: Kompres folder `UjianSismul` menjadi `.zip` (pastikan folder `uploads/` yang berisi karya dan `database/db_sismul.sql` ikut di dalamnya, namun folder **`node_modules/` sebaiknya dihapus dulu sebelum di-zip** agar ukuran file kecil—cukup jalankan `npm install` jika ingin dibuka kembali). Sertakan juga PDF **Manual Book** kelompok.
-- **Untuk Link Project di IFLab**: Kamu bisa meng-upload repository proyek ini ke **GitHub** (atau menyalin link folder project sesuai instruksi kelas IFLab) sehingga Kakak Aslab bisa langsung melihat kode, database `database/db_sismul.sql`, dan sampel karya di `uploads/`.
+1. Pastikan XAMPP (**Apache** & **MySQL**) hijau, dan di Terminal `backend` server masih jalan (`npm run dev`).
+2. Buka browser ke `http://localhost:3000` lalu tekan **`Ctrl` + `F5`** (refresh penuh).
+3. Klik tombol **`+ Upload Karya Baru`** di pojok kanan atas -> Popup form akan terbuka!
+4. Coba pilih 1 file foto atau video dari laptopmu -> Lihat kotak **Live Preview** otomatis muncul!
+5. Isi Judul, Kategori, Pembuat, lalu klik **Simpan Karya** -> Karya langsung muncul di galeri, bisa difilter, diputar dalam ukuran besar, di-Edit, dan di-Hapus!
 
 ---
 
-## Tahap 8: Contekan Tanya-Jawab Wawancara Aslab
+## BAB 5 — Mengisi Karya Kelompok & Persiapan Pengumpulan ke Aslab
 
-Pelajari 7 pertanyaan favorit Aslab berikut supaya kelompokmu lancar saat diwawancara:
+Sesuai permintaan Kakak Aslab (*"lokal dan di dalamnya sudah ada animasi, video, audio, dan foto yang akan saya upload"*), lakukan langkah akhir ini setelah semua karya kelompokmu siap:
 
-| Pertanyaan Kakak Aslab | Jawaban Teknis Singkat & Tepat |
-| :--- | :--- |
-| **1. Jelaskan alur proses saat tombol Simpan Karya diklik!** | Frontend (`app.js`) membungkus teks dan file ke dalam objek `FormData`, lalu mengirim request `POST /api/media` via `fetch()`. Di backend (`server.js`), middleware `Multer` memvalidasi format file dan menyimpannya ke folder `uploads/<kategori>`, lalu `mysql2` menyimpan metadatanya (`judul`, `kategori`, `file_path`, dll.) ke tabel `media` di MySQL XAMPP. |
-| **2. Kalau data karya dihapus di website, apakah file di folder `uploads/` ikut terhapus?** | **Ikut terhapus, Kak.** Di endpoint `DELETE /api/media/:id`, kami mengambil `file_path` dari MySQL terlebih dahulu, menghapus file fisiknya menggunakan fungsi `fs.unlinkSync()` di `hapusFileFisik()`, baru menjalankan query `DELETE FROM media WHERE id = ?`. |
-| **3. Bagaimana kalau saat Edit Karya saya cuma mau mengganti judul tanpa upload ulang videonya?** | Sudah kami tangani di `PUT /api/media/:id`. Input file saat mode Edit dibuat opsional (`required = false`). Jika `req.file` kosong, backend mempertahankan `file_path` lama dan hanya meng-update metadata teks. Jika `req.file` ada, file lama dihapus lalu diganti file baru. |
-| **4. Kenapa kategori Animasi bisa memutar `.gif` sekaligus `.mp4`?** | Di `app.js` ada fungsi `apakahFileVideo()` yang mengecek MIME type dan ekstensi file. Jika file animasi berformat `.mp4`/`.webm`, sistem merender tag HTML5 `<video autoplay loop muted>`, sedangkan jika `.gif`/`.webp` sistem merender tag `<img>`. |
-| **5. Kenapa saat mengirim `FormData`, field `kategori` di-append lebih dulu sebelum `file_media`?** | Karena `Multer` memproses stream `multipart/form-data` secara berurutan. Dengan mengirim `kategori` sebelum `file_media`, `req.body.kategori` sudah terbaca saat fungsi `destination` Multer menentukan apakah file harus masuk ke `uploads/animasi`, `video`, `audio`, atau `foto`. |
-| **6. Kenapa koneksi database di `server.js` memakai `127.0.0.1`, bukan `localhost`?** | Pada Node.js versi modern (v17 ke atas, termasuk v22) di Windows, `localhost` sering diterjemahkan ke alamat IPv6 (`::1`) lebih dulu, sedangkan MariaDB di XAMPP mendengarkan di IPv4 (`127.0.0.1`). Memakai `127.0.0.1` mencegah error `ECONNREFUSED`. |
-| **7. Bagaimana cara mencegah suara video/audio tetap berbunyi setelah popup player ditutup?** | Saat fungsi `tutupModalPlayer()` dipanggil, kami mengosongkan `playerStage.innerHTML = ''`, sehingga elemen `<video>` atau `<audio>` langsung dilepas dari DOM dan pemutaran suara berhenti seketika. |
+1. **Upload Semua Karya Kelompok lewat Website (`http://localhost:3000`)**:
+   - Upload karya **Animasi**, **Video**, **Audio**, dan **Foto** kelompokmu menggunakan tombol `+ Upload Karya Baru`.
+   - Otomatis semua file aslinya akan tersimpan rapi di dalam `backend/uploads/animasi/`, `video/`, `audio/`, dan `foto/`.
+2. **Export Database `.sql` ke Folder `database/`**:
+   - Buka `http://localhost/phpmyadmin`.
+   - Klik database **`db_sismul`** di menu sebelah kiri.
+   - Klik tab **`Export`** di menu atas -> klik tombol **`Export`** (atau **`Go`**).
+   - Pindahkan/simpan file hasil download tadi ke dalam folder proyekmu dengan nama:
+     `database/db_sismul.sql`
+3. **Simpan ke GitHub (Untuk Link di IFLab) & ZIP (Untuk Google Drive Kelas)**:
+   - Karena kita sudah membuat `.gitignore`, folder `backend/node_modules` yang berat tidak akan ikut ke GitHub, sedangkan kode `frontend/`, `backend/`, karya di `backend/uploads/`, dan `database/db_sismul.sql` semuanya ikut tersimpan lengkap!
+   - Jika ingin membuat file `.zip` untuk Google Drive kelas, kompres folder `UjianSismul` (hapus dulu `backend/node_modules` sebelum di-zip supaya ukurannya ringan; nanti tinggal jalankan `cd backend` lalu `npm install` dan `npm start`).
+
+---
+
+## BAB 6 — Contekan Tanya-Jawab Wawancara Kakak Aslab
+
+Pelajari jawaban singkat ini sesuai struktur `frontend/` dan `backend/` yang sudah kamu bangun:
+
+1. **"Jelaskan pembagian struktur folder project kelompok kalian!"**
+   > "Kami memisahkan project menjadi dua bagian utama yang bersih, Kak: **`frontend/`** berisi antarmuka pengguna (`index.html`, `css/style.css`, dan `js/app.js`), sedangkan **`backend/`** dibangun secara modular menjadi `config/db.js` (koneksi MySQL XAMPP), `middleware/upload.js` (validasi & penyimpanan file Multer ke `backend/uploads/`), `routes/mediaRoutes.js` (endpoint REST API CRUD), dan `server.js` sebagai entry point Express."
+2. **"Bagaimana `frontend` dan `backend` saling berkomunikasi?"**
+   > "`frontend/js/app.js` mengirim HTTP Request asynchronous menggunakan `fetch()` ke endpoint `/api/media` di `backend`: method `GET` untuk membaca data, `POST` dengan `FormData` untuk upload karya baru, `PUT` untuk edit karya, dan `DELETE` untuk menghapus karya tanpa perlu me-reload halaman."
+3. **"Kalau karya dihapus dari website, apakah file di `backend/uploads/` ikut terhapus?"**
+   > "Ikut terhapus, Kak. Di `backend/routes/mediaRoutes.js` bagian `router.delete('/:id')`, kami mengambil `file_path` dari database dulu, memanggil `hapusFileFisik()` dari `middleware/upload.js` yang menjalankan `fs.unlinkSync()`, baru menghapus baris datanya di MySQL."
+4. **"Bagaimana kalau saat Edit Karya saya hanya mau mengubah judulnya tanpa upload ulang file videonya?"**
+   > "Di `router.put('/:id')`, input file bersifat opsional. Jika `req.file` kosong, backend mempertahankan `file_path` file lama di MySQL dan hanya meng-update teks judul/deskripsi/pembuat. Jika `req.file` diisi file baru, file lama dihapus otomatis lalu diganti file baru."
+5. **"Kenapa kategori Animasi di website kalian bisa memutar `.gif` sekaligus `.mp4`?"**
+   > "Di `frontend/js/app.js` ada fungsi `apakahFileVideo()` yang memeriksa tipe MIME dan ekstensi file. Jika animasi berformat `.mp4`/`.webm`, kami merender tag `<video autoplay loop muted>`, sedangkan jika `.gif`/`.webp` kami merender tag `<img>`."
