@@ -1,0 +1,4 @@
+# Folder paket Node.js (agar tidak diupload ke GitHub)
+node_modules/
+backend/node_modules/
+~$*
