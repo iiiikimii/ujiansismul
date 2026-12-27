@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Galeri Sistem Multimedia - CRUD Project</title>
+    <link rel="stylesheet" href="css/style.css" />
+</head>
+
+<body>
+    <!-- BAGIAN 1: Header Judul & Tombol Upload -->
+    <header class="topbar">
+        <div class="container topbar-inner">
+            <div>
+                <span class="badge-praktikum">Ujian Praktikum Sistem Multimedia</span>
+                <h1>Portal Karya Multimedia Kelompok</h1>
+                <p class="subtitle">Galeri CRUD Animasi, Video, Audio, dan Foto</p>
+            </div>
+            <button id="btnTambah" class="btn btn-primary">+ Upload Karya Baru</button>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- BAGIAN 2: Kotak Statistik Jumlah Karya -->
+        <section class="stats-grid">
+            <div class="stat-card">
+                <span class="stat-label">Total Karya</span>
+                <strong id="statTotal">0</strong>
+            </div>
+            <div class="stat-card stat-animasi">
+                <span class="stat-label">Animasi</span>
+                <strong id="statAnimasi">0</strong>
+            </div>
+            <div class="stat-card stat-video">
+                <span class="stat-label">Video</span>
+                <strong id="statVideo">0</strong>
+            </div>
+            <div class="stat-card stat-audio">
+                <span class="stat-label">Audio</span>
+                <strong id="statAudio">0</strong>
+            </div>
+            <div class="stat-card stat-foto">
+                <span class="stat-label">Foto</span>
+                <strong id="statFoto">0</strong>
+            </div>
+        </section>
+
+        <!-- BAGIAN 3: Tombol Filter Kategori & Kotak Pencarian -->
+        <section class="toolbar">
+            <div class="filter-tabs" id="filterTabs">
+                <button class="tab active" data-kategori="semua">Semua</button>
+                <button class="tab" data-kategori="animasi">Animasi</button>
+                <button class="tab" data-kategori="video">Video</button>
+                <button class="tab" data-kategori="audio">Audio</button>
+                <button class="tab" data-kategori="foto">Foto</button>
+            </div>
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="Cari judul karya atau nama pembuat..." />
+            </div>
+        </section>
+
+        <!-- BAGIAN 4: Tempat Kartu-Kartu Karya Muncul -->
+        <section id="mediaGrid" class="media-grid"></section>
+        <div id="emptyState" class="empty-state hidden">
+            <h3>Belum Ada Karya Multimedia</h3>
+            <p>Klik tombol <strong>+ Upload Karya Baru</strong> di kanan atas untuk menambahkan Animasi, Video, Audio,
+                atau Foto kelompokmu.</p>
+        </div>
+    </main>
+
+    <!-- BAGIAN 5: Popup Modal Form Upload & Edit Karya -->
+    <div id="formModal" class="modal-overlay hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2 id="formModalTitle">Upload Karya Baru</h2>
+                <button type="button" id="btnCloseForm" class="btn-close">&times;</button>
+            </div>
+
+            <form id="mediaForm">
+                <input type="hidden" id="mediaId" />
+
+                <div class="form-group">
+                    <label for="judul">Judul Karya *</label>
+                    <input type="text" id="judul" name="judul" required
+                        placeholder="Contoh: Animasi Bumper Opening Kelompok" />
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="kategori">Kategori Materi *</label>
+                        <!-- PENTING: Pilihan kategori diletakkan di atas input file -->
+                        <select id="kategori" name="kategori" required>
+                            <option value="animasi">Animasi</option>
+                            <option value="video">Video</option>
+                            <option value="audio">Audio</option>
+                            <option value="foto">Foto</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="pembuat">Nama Pembuat / Anggota *</label>
+                        <input type="text" id="pembuat" name="pembuat" required placeholder="Contoh: Budi & Siti" />
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="deskripsi">Deskripsi & Tools Pembuatan</label>
+                    <textarea id="deskripsi" name="deskripsi" rows="3"
+                        placeholder="Jelaskan konsep karya dan software yang digunakan (misal: Blender, Premiere Pro, Audacity, Lightroom)..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="file_media" id="fileLabel">File Multimedia *</label>
+                    <input type="file" id="file_media" name="file_media" />
+                    <small id="formatHint" class="hint-text">Format yang didukung: .gif, .webp, .mp4, .webm</small>
+                </div>
+
+                <!-- Kotak preview media otomatis sebelum klik Simpan -->
+                <div id="uploadPreviewBox" class="upload-preview hidden"></div>
+
+                <div class="modal-actions">
+                    <button type="button" id="btnBatalForm" class="btn btn-secondary">Batal</button>
+                    <button type="submit" id="btnSimpan" class="btn btn-primary">Simpan Karya</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- BAGIAN 6: Popup Modal Pemutar Video/Audio/Foto Ukuran Besar -->
+    <div id="playerModal" class="modal-overlay hidden">
+        <div class="modal-card modal-large">
+            <div class="modal-header">
+                <h2 id="playerTitle">Detail Karya</h2>
+                <button type="button" id="btnClosePlayer" class="btn-close">&times;</button>
+            </div>
+            <div id="playerStage" class="player-stage"></div>
+            <div id="playerMeta" class="player-meta"></div>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+</body>
+
+</html>
