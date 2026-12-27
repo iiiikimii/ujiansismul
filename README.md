@@ -21,7 +21,7 @@
 7. [Dokumentasi REST API (`/api/media`)](#7-dokumentasi-rest-api-apimedia)
 8. [Panduan Instalasi & Menjalankan Aplikasi Lokal](#8-panduan-instalasi--menjalankan-aplikasi-lokal)
 9. [Prosedur Pengumpulan Karya Kelompok & Backup SQL](#9-prosedur-pengumpulan-karya-kelompok--backup-sql)
-10. [Dokumen Manual Book & Panduan Pengembangan](#10-dokumen-manual-book--panduan-pengembangan)
+10. [Dokumen Manual Book Proyek](#10-dokumen-manual-book-proyek)
 11. [Penanganan Kendala Teknis (Troubleshooting)](#11-penanganan-kendala-teknis-troubleshooting)
 
 ---
@@ -139,12 +139,11 @@ UjianSismul/
 ├── database/                                     # Penyimpanan Dump Basis Data MySQL
 │   └── db_sismul.sql                             # Hasil export database beserta data karya kelompok dari phpMyAdmin
 │
-├── docs/                                         # Dokumentasi Proyek & Manual Book Ujian
-│   ├── manualbook/
-│   │   ├── Manual_Book_Portal_Karya_Multimedia.docx        # Manual Book resmi siap cetak/PDF (Format Word)
-│   │   ├── MANUAL_BOOK_PORTAL_KARYA_MULTIMEDIA.md          # Manual Book versi Markdown untuk GitHub
-│   │   └── assets/                                         # Ilustrasi tangkapan layar antarmuka aplikasi
-│   └── BUKU_PANDUAN_NGODING_MANUAL.md            # Buku panduan belajar pembuatan kode langkah demi langkah
+├── docs/                                         # Dokumentasi Resmi Manual Book Ujian
+│   └── manualbook/
+│       ├── Manual_Book_Portal_Karya_Multimedia.docx        # Manual Book resmi siap cetak/PDF (Format Word)
+│       ├── MANUAL_BOOK_PORTAL_KARYA_MULTIMEDIA.md          # Manual Book versi Markdown untuk GitHub
+│       └── assets/                                         # Ilustrasi tangkapan layar antarmuka aplikasi
 │
 ├── .gitignore                                    # Mengabaikan node_modules/ dan file sementara Word (~$*)
 └── README.md                                     # Dokumentasi utama repositori proyek
@@ -270,12 +269,11 @@ Agar proyek yang dikumpulkan secara lokal ke Kakak Aslab / Google Drive / IFLab 
 
 ---
 
-## 10. Dokumen Manual Book & Panduan Pengembangan
+## 10. Dokumen Manual Book Proyek
 
-Seluruh dokumentasi pendukung tersedia di dalam folder `docs/`:
+Seluruh dokumentasi Manual Book resmi ujian tersedia di dalam folder `docs/manualbook/`:
 - **Manual Book Resmi (Microsoft Word `.docx` — siap edit & cetak ke PDF)**: [`docs/manualbook/Manual_Book_Portal_Karya_Multimedia.docx`](docs/manualbook/Manual_Book_Portal_Karya_Multimedia.docx)
 - **Manual Book Resmi (Versi Markdown GitHub)**: [`docs/manualbook/MANUAL_BOOK_PORTAL_KARYA_MULTIMEDIA.md`](docs/manualbook/MANUAL_BOOK_PORTAL_KARYA_MULTIMEDIA.md)
-- **Buku Panduan Belajar Ngoding Bertahap**: [`docs/BUKU_PANDUAN_NGODING_MANUAL.md`](docs/BUKU_PANDUAN_NGODING_MANUAL.md)
 
 ---
 
