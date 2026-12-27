@@ -295,12 +295,7 @@ mediaForm.addEventListener('submit', async (e) => {
         btnSimpan.textContent = 'Simpan Karya';
     }
 });
-```
 
-#### Bagian D — Hapus Karya (DELETE), Popup Media Player, & Filter Tab
-Lanjut ketik bagian terakhir ini di bawah Bagian C, lalu tekan **`Ctrl` + `S`**:
-
-```javascript
 // Menghapus karya saat tombol "Hapus" diklik
 window.hapusKarya = async function (id) {
     const item = allMedia.find((m) => m.id === id);
